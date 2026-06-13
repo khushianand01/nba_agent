@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Collections Next Best Action (NBA) Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #090d16;
+            --bg-card: rgba(22, 30, 47, 0.75);
+            --bg-input: #121824;
+            --border-glow: rgba(99, 102, 241, 0.25);
+            --border-heavy: #1e293b;
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --font-family: 'Outfit', sans-serif;
+            --shadow-neon: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-heavy);
+            padding: 1.25rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-logo svg {
+            width: 2rem;
+            height: 2rem;
+            fill: var(--accent-indigo);
+            filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+        }
+
+        .header-logo h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-indigo));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-tag {
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.2));
+            border: 1px solid var(--accent-indigo);
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            color: var(--text-primary);
+            text-transform: uppercase;
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            main {
+                grid-template-columns: 420px 1fr;
+            }
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-heavy);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: var(--border-glow);
+            box-shadow: var(--shadow-neon);
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+            border-left: 3px solid var(--accent-indigo);
+            padding-left: 0.5rem;
+        }
+
+        /* Forms Styling */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-heavy);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            padding: 0.65rem 0.75rem;
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent-indigo);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .preset-select-wrapper {
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(168, 85, 247, 0.05));
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            border: 1px dashed var(--accent-indigo);
+        }
+
+        .file-upload-area {
+            border: 2px dashed var(--border-heavy);
+            border-radius: 0.5rem;
+            padding: 1.25rem 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            background: rgba(18, 24, 36, 0.5);
+            transition: all 0.2s ease;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--accent-indigo);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .file-upload-area svg {
+            width: 1.75rem;
+            height: 1.75rem;
+            fill: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .file-upload-area p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .file-upload-area input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-name-display {
+            font-size: 0.8rem;
+            color: var(--accent-emerald);
+            margin-top: 0.5rem;
+            font-weight: 500;
+            display: none;
+        }
+
+        /* Action Buttons */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 0.85rem;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 0.75rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+            color: var(--text-primary);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            background: linear-gradient(135deg, #787af6, #b86bfc);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Right Panel Layout */
+        .dashboard-main {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Visual Steps / Concurrency Indicator */
+        .pipeline-status {
+            background: rgba(18, 24, 36, 0.4);
+            border: 1px solid var(--border-heavy);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .pipeline-step {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            position: relative;
+        }
+
+        .step-circle {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 9999px;
+            background: var(--bg-input);
+            border: 2px solid var(--border-heavy);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        /* Step States */
+        .pipeline-step.active {
+            color: var(--accent-indigo);
+        }
+
+        .pipeline-step.active .step-circle {
+            border-color: var(--accent-indigo);
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-indigo);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+        }
+
+        .pipeline-step.completed {
+            color: var(--accent-emerald);
+        }
+
+        .pipeline-step.completed .step-circle {
+            border-color: var(--accent-emerald);
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-emerald);
+        }
+
+        /* Results Screen */
+        .results-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .nba-highlight-card {
+            background: linear-gradient(135deg, rgba(22, 30, 47, 0.9), rgba(11, 15, 25, 0.9));
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border-top: 1px solid var(--border-heavy);
+            border-right: 1px solid var(--border-heavy);
+            border-bottom: 1px solid var(--border-heavy);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-wait { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); }
+        .badge-call { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); border: 1px solid var(--accent-purple); }
+        .badge-whatsapp { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border: 1px solid var(--accent-emerald); }
+        .badge-visit { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid var(--accent-rose); }
+        .badge-dispute { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+
+        .metric-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-heavy);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        /* Tab Layout */
+        .tabs-header {
+            display: flex;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-heavy);
+            margin-bottom: 1rem;
+            gap: 0.5rem;
+            scrollbar-width: none;
+        }
+
+        .tabs-header::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.65rem 1rem;
+            font-family: var(--font-family);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-indigo);
+            border-bottom-color: var(--accent-indigo);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Structured Summary Styling */
+        .summary-brief-body {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            background: var(--bg-input);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-heavy);
+            white-space: pre-line;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .summary-brief-body h3 {
+            color: var(--text-primary);
+            font-size: 1rem;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.25rem;
+        }
+        
+        .summary-brief-body h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .json-viewer {
+            background: #090d16;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            color: #38bdf8;
+            overflow-x: auto;
+            max-height: 300px;
+            border: 1px solid var(--border-heavy);
+        }
+
+        .fact-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .fact-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-heavy);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .fact-val {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Trace Logs Accordion */
+        .trace-logs-section {
+            margin-top: 1rem;
+        }
+
+        .trace-card {
+            border: 1px solid var(--border-heavy);
+            border-radius: 0.75rem;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+        }
+
+        .trace-header {
+            background: rgba(30, 41, 59, 0.4);
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .trace-body {
+            display: none;
+            background: var(--bg-input);
+            padding: 1rem;
+            border-top: 1px solid var(--border-heavy);
+        }
+
+        .trace-body.active {
+            display: block;
+        }
+
+        .trace-sub-header {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--accent-indigo);
+            margin-bottom: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .trace-sub-header:first-child {
+            margin-top: 0;
+        }
+
+        .trace-pre {
+            background: var(--bg-deep);
+            color: #e2e8f0;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 200px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Loader Animation */
+        .spinner {
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid rgba(99, 102, 241, 0.25);
+            border-top-color: var(--accent-indigo);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .token-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid var(--accent-amber);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+            font-weight: 500;
+            display: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 4rem;
+            height: 4rem;
+            fill: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-logo">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <div>
+                <h1>NBA Engine</h1>
+                <p style="font-size:0.75rem; color:var(--text-secondary)">Debt Collections Intelligence Dashboard</p>
+            </div>
+        </div>
+        <div class="header-tag">POC Environment</div>
+    </header>
+
+    <main>
+        <!-- LEFT PANEL: CONTROLS & INPUTS -->
+        <section class="dashboard-sidebar" style="display:flex; flex-direction:column; gap:1.5rem;">
+
+
+            <!-- E2E Execution Form -->
+            <div class="glass-card">
+                <div class="card-title">
+                    <svg style="width:1.25rem; height:1.25rem; fill:var(--accent-indigo);" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    Analysis Parameters
+                </div>
+                <form id="nba-form" onsubmit="submitAnalysis(event)">
+                    
+                    <!-- Section A: Loan Context -->
+                    <div style="border-bottom: 1px solid var(--border-heavy); margin-bottom: 1rem; padding-bottom: 0.5rem;">
+                        <h4 style="font-size: 0.85rem; font-weight:700; color:var(--accent-cyan); text-transform:uppercase; margin-bottom:0.75rem">1. Loan Context</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="loan_id">Loan ID</label>
+                                <input type="text" id="loan_id" required value="loan_101">
+                            </div>
+                            <div class="form-group">
+                                <label for="dpd">Days Past Due (DPD)</label>
+                                <input type="number" id="dpd" required value="12">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="outstanding_amount">Due Amount</label>
+                                <input type="number" step="0.01" id="outstanding_amount" required value="5000">
+                            </div>
+                            <div class="form-group">
+                                <label for="bucket">Bucket</label>
+                                <select id="bucket">
+                                    <option value="B1">B1 (1-30 DPD)</option>
+                                    <option value="B2">B2 (31-60 DPD)</option>
+                                    <option value="B3">B3 (61-90 DPD)</option>
+                                    <option value="B4">B4 (90+ DPD)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section B: WhatsApp Data -->
+                    <div style="border-bottom: 1px solid var(--border-heavy); margin-bottom: 1rem; padding-bottom: 0.5rem;">
+                        <h4 style="font-size: 0.85rem; font-weight:700; color:var(--accent-emerald); text-transform:uppercase; margin-bottom:0.75rem">2. WhatsApp Log</h4>
+                        <div class="form-group">
+                            <label for="wa_text">WhatsApp Transcript</label>
+                            <textarea id="wa_text" required>Khushi: I have made the payment of 5000. Here is reference UPI1298471.</textarea>
+                        </div>
+
+                    </div>
+
+                    <!-- Section C: Call Data -->
+                    <div style="border-bottom: 1px solid var(--border-heavy); margin-bottom: 1rem; padding-bottom: 0.5rem;">
+                        <h4 style="font-size: 0.85rem; font-weight:700; color:var(--accent-purple); text-transform:uppercase; margin-bottom:0.75rem">3. Recovery Call</h4>
+                        <div class="form-group">
+                            <label for="call_text">Call Transcript</label>
+                            <textarea id="call_text" required>Agent: Did you pay? Customer: Yes, confirmed reference UPI1298471, shared screenshot.</textarea>
+                        </div>
+
+                    </div>
+
+                    <!-- Section D: OCR / Upload -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <h4 style="font-size: 0.85rem; font-weight:700; color:var(--accent-amber); text-transform:uppercase; margin-bottom:0.75rem">4. Payment Receipt Proof</h4>
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                            <label for="ocr_image_url">Receipt Image URL</label>
+                            <input type="text" id="ocr_image_url" placeholder="https://example.com/receipt.png" oninput="handleUrlInput(event)">
+                        </div>
+                        <div style="text-align:center; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">— OR —</div>
+                        <div class="file-upload-area">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                            </svg>
+                            <p>Upload screenshot receipt image</p>
+                            <span style="font-size:0.7rem; color:var(--text-muted)">JPEG, PNG (triggers OCR verification)</span>
+                            <input type="file" id="ocr_image_file" onchange="handleFileSelect(event)">
+                            <div class="file-name-display" id="file-name-display">File selected</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:0.75rem; margin-top:1.5rem;">
+                        <button type="submit" class="btn btn-primary" id="btn-submit" style="flex: 2;">
+                            <span id="btn-text">Run Actions Intelligence</span>
+                        </button>
+                        <button type="button" class="btn" onclick="loadPresetCase()" style="flex: 1; background: var(--border-heavy); color: var(--text-secondary); border: 1px solid var(--border-heavy);">
+                            Clear
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: MONITORING & NBA OUTPUTS -->
+        <section class="dashboard-main">
+            <!-- Processing Steps Indicator -->
+            <div class="pipeline-status" id="pipeline-status-container">
+                <div class="pipeline-step" id="step-chat">
+                    <div class="step-circle">1</div>
+                    Chat Facts
+                </div>
+                <div class="pipeline-step" id="step-call">
+                    <div class="step-circle">2</div>
+                    Call Facts
+                </div>
+                <div class="pipeline-step" id="step-ocr">
+                    <div class="step-circle">3</div>
+                    OCR Receipt
+                </div>
+                <div class="pipeline-step" id="step-fusion">
+                    <div class="step-circle">4</div>
+                    Fusion Layer
+                </div>
+                <div class="pipeline-step" id="step-state">
+                    <div class="step-circle">5</div>
+                    Lead State
+                </div>
+                <div class="pipeline-step" id="step-nba">
+                    <div class="step-circle">6</div>
+                    Next Action
+                </div>
+                <div class="pipeline-step" id="step-summary">
+                    <div class="step-circle">7</div>
+                    Operations Brief
+                </div>
+            </div>
+
+            <!-- Token limit exceeded warning banner -->
+            <div class="token-warning" id="token-warning-banner">Warning</div>
+
+            <!-- Output Dashboard -->
+            <div class="glass-card" style="flex: 1; min-height: 500px;" id="output-card">
+                
+                <!-- EMPTY STATE -->
+                <div class="empty-state" id="empty-state">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 16H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    <h3>Ready for Collections Analysis</h3>
+                    <p style="margin-top:0.5rem; font-size:0.9rem">Load a preset demo case or enter custom parameters and click Run above to generate the recovery brief and next best action.</p>
+                </div>
+
+                <!-- DYNAMIC RESULTS DISPLAY -->
+                <div class="results-container" id="results-container" style="display:none;">
+                    <!-- Results View Toggles -->
+                    <div class="results-view-tabs" style="display:flex; gap:0.5rem; border-bottom:1px solid var(--border-heavy); margin-bottom:1rem; padding-bottom:0.75rem; width:100%;">
+                        <button id="btn-toggle-main" class="tab-btn active" style="font-size:1rem; padding:0.5rem 1.25rem; font-weight:700;" onclick="switchResultView('main')">Output Main</button>
+                        <button id="btn-toggle-other" class="tab-btn" style="font-size:1rem; padding:0.5rem 1.25rem; font-weight:700;" onclick="switchResultView('other')">Other Details</button>
+                    </div>
+
+                    <!-- Recovery Brief & Action Panel -->
+                    <div id="results-main-view" style="display:flex; flex-direction:column; gap:1.25rem; width:100%;">
+                        <div class="nba-highlight-card">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+                                    <div>
+                                        <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-secondary); font-weight:700">Recommended Action</span>
+                                        <h2 style="font-size:1.75rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;" id="res-nba-action">AGENT_CALL</h2>
+                                    </div>
+                                    <span class="badge" id="res-nba-badge">WAIT</span>
+                                </div>
+                                <div style="display:flex; gap:1.5rem; margin-bottom:1.25rem;">
+                                    <div>
+                                        <span style="font-size:0.75rem; color:var(--text-secondary);">Priority</span>
+                                        <p style="font-weight:700; font-size:0.95rem; color:var(--accent-rose)" id="res-nba-priority">HIGH</p>
+                                    </div>
+                                    <div>
+                                        <span style="font-size:0.75rem; color:var(--text-secondary);">Confidence</span>
+                                        <p style="font-weight:700; font-size:0.95rem; color:var(--accent-cyan)" id="res-nba-confidence">95%</p>
+                                    </div>
+                                    <div>
+                                        <span style="font-size:0.75rem; color:var(--text-secondary);">Lead State</span>
+                                        <p style="font-weight:700; font-size:0.95rem; color:var(--text-primary)" id="res-lead-state">PAYMENT_CLAIMED</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="border-top:1px solid rgba(255,255,255,0.05); padding-top:1rem;">
+                                <h4 style="font-size:0.8rem; text-transform:uppercase; color:var(--accent-indigo); margin-bottom:0.5rem;">Action Rationale</h4>
+                                <ul style="list-style-position:inside; font-size:0.85rem; color:var(--text-secondary); line-height:1.5" id="res-nba-reasoning">
+                                    <li>Verbal contradiction found.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Operations Brief Text -->
+                        <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                            <h4 style="font-size:0.85rem; font-weight:700; color:var(--text-primary); text-transform:uppercase;">Operations Brief Executive Summary</h4>
+                            <div class="summary-brief-body" id="res-summary-brief">
+                                Brief details...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Granular Agent Tabs -->
+                    <div id="results-other-view" style="display:none; width:100%;">
+                        <!-- Tabs Header -->
+                        <div class="tabs-header">
+                            <button class="tab-btn active" onclick="switchTab('tab-fusion')">Fusion</button>
+                            <button class="tab-btn" onclick="switchTab('tab-chat')">WhatsApp</button>
+                            <button class="tab-btn" onclick="switchTab('tab-call')">Call Logs</button>
+                            <button class="tab-btn" onclick="switchTab('tab-ocr')">OCR Proof</button>
+                            <button class="tab-btn" onclick="switchTab('tab-raw')">Raw JSON Response</button>
+                        </div>
+
+                        <!-- Tab 1: Fusion Agent -->
+                        <div class="tab-content active" id="tab-fusion">
+                            <ul class="fact-list">
+                                <li class="fact-item">Timeline Summary <span class="fact-val" id="f-timeline" style="font-weight:400; text-align:right; max-width:70%">-</span></li>
+                                <li class="fact-item">Behavior Profile <span class="fact-val" id="f-profile">-</span></li>
+                                <li class="fact-item">Risk Level <span class="fact-val" id="f-risk">-</span></li>
+                                <li class="fact-item">Verification Status <span class="fact-val" id="f-verify">-</span></li>
+                                <li class="fact-item" style="flex-direction:column; align-items:flex-start; gap:0.5rem">
+                                    <span>Contradictions Identified</span>
+                                    <div id="f-contradictions" style="font-size:0.8rem; color:var(--accent-rose); line-height:1.4">None</div>
+                                </li>
+                                <li class="fact-item" style="flex-direction:column; align-items:flex-start; gap:0.5rem">
+                                    <span>Key Findings</span>
+                                    <div id="f-findings" style="font-size:0.8rem; color:var(--text-secondary); line-height:1.4">None</div>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Tab 2: WhatsApp Chat -->
+                        <div class="tab-content" id="tab-chat">
+                            <ul class="fact-list">
+                                <li class="fact-item">Claimed Amount <span class="fact-val" id="c-claimed">-</span></li>
+                                <li class="fact-item">Claimed Payment Date <span class="fact-val" id="c-claimed-date">-</span></li>
+                                <li class="fact-item">PTP Date Agreed <span class="fact-val" id="c-ptp">-</span></li>
+                                <li class="fact-item">Payment Channel <span class="fact-val" id="c-channel">-</span></li>
+                                <li class="fact-item">Customer Tone <span class="fact-val" id="c-tone">-</span></li>
+                                <li class="fact-item">Acknowledged Debt <span class="fact-val" id="c-ack">-</span></li>
+                                <li class="fact-item">Credibility Score <span class="fact-val" id="c-cred">-</span></li>
+                                <li class="fact-item" style="flex-direction:column; align-items:flex-start; gap:0.25rem">
+                                    <span>Analyst Note</span>
+                                    <span style="font-size:0.8rem; color:var(--text-secondary)" id="c-note">-</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Tab 3: Call Analyzer -->
+                        <div class="tab-content" id="tab-call">
+                            <ul class="fact-list">
+                                <li class="fact-item">Call Date <span class="fact-val" id="v-date">-</span></li>
+                                <li class="fact-item">Disposition <span class="fact-val" id="v-dispo">-</span></li>
+                                <li class="fact-item">Customer Sentiment <span class="fact-val" id="v-sentiment">-</span></li>
+                                <li class="fact-item">Sentiment Arc <span class="fact-val" id="v-arc">-</span></li>
+                                <li class="fact-item">Verbal PTP Amount <span class="fact-val" id="v-amount">-</span></li>
+                                <li class="fact-item">Verbal PTP Date <span class="fact-val" id="v-ptp">-</span></li>
+                                <li class="fact-item">Specificity of Commitment <span class="fact-val" id="v-specificity">-</span></li>
+                                <li class="fact-item">Contradicts Chat <span class="fact-val" id="v-contradict">-</span></li>
+                                <li class="fact-item">Escalation Flagged <span class="fact-val" id="v-escalate">-</span></li>
+                                <li class="fact-item" style="flex-direction:column; align-items:flex-start; gap:0.25rem">
+                                    <span>Analyst Call Note</span>
+                                    <span style="font-size:0.8rem; color:var(--text-secondary)" id="v-note">-</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Tab 4: OCR Screenshot Proof -->
+                        <div class="tab-content" id="tab-ocr">
+                            <ul class="fact-list">
+                                <li class="fact-item">Verification Status <span class="fact-val" id="o-status">-</span></li>
+                                <li class="fact-item">Extracted Amount <span class="fact-val" id="o-amount">-</span></li>
+                                <li class="fact-item">Transaction Date <span class="fact-val" id="o-date">-</span></li>
+                                <li class="fact-item">Reference Number <span class="fact-val" id="o-ref">-</span></li>
+                                <li class="fact-item">Bank Name <span class="fact-val" id="o-bank">-</span></li>
+                                <li class="fact-item">Sender <span class="fact-val" id="o-sender">-</span></li>
+                                <li class="fact-item">Receiver <span class="fact-val" id="o-receiver">-</span></li>
+                                <li class="fact-item">Extraction Confidence <span class="fact-val" id="o-confidence">-</span></li>
+                                <li class="fact-item" style="flex-direction:column; align-items:flex-start; gap:0.5rem">
+                                    <span>Tampering & Fraud Signals</span>
+                                    <div id="o-tamper" style="font-size:0.8rem; color:var(--accent-rose); line-height:1.4">None</div>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Tab 5: Raw Pipeline JSON -->
+                        <div class="tab-content" id="tab-raw">
+                            <pre class="json-viewer" id="res-json-viewer">{}</pre>
+                        </div>
+
+                        <!-- Observability Metrics Section -->
+                        <div style="margin-top:1.5rem; border-top:1px solid var(--border-heavy); padding-top:1rem;">
+                            <h4 style="font-size:0.8rem; text-transform:uppercase; color:var(--text-secondary); margin-bottom:0.75rem;">E2E Observability Telemetry</h4>
+                            <div class="metric-cards-grid">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="m-latency">0 ms</div>
+                                    <div class="metric-label">Pipeline Latency</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-value" id="m-tokens">0</div>
+                                    <div class="metric-label">Tokens Used</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-value" id="m-retries">0</div>
+                                    <div class="metric-label">Total Retries</div>
+                                </div>
+                            </div>
+
+                            <!-- Expandable Trace Logs Accordion -->
+                            <div class="trace-logs-section">
+                                <h5 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.5rem;">Compiled Trace Logs</h5>
+                                <div id="trace-accordion-container">
+                                    <!-- Dynamic Trace logs loaded here -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let selectedFileBase64 = null;
+
+        function loadPresetCase() {
+            // Reset/clear form fields to allow user to add custom lead details manually
+            document.getElementById("loan_id").value = "";
+            document.getElementById("dpd").value = "";
+            document.getElementById("outstanding_amount").value = "";
+            document.getElementById("bucket").value = "B1";
+            document.getElementById("wa_text").value = "";
+            document.getElementById("call_text").value = "";
+            document.getElementById("ocr_image_url").value = "";
+            selectedFileBase64 = null;
+            document.getElementById("file-name-display").style.display = "none";
+            document.getElementById("ocr_image_file").value = "";
+        }
+
+        function switchResultView(view) {
+            const mainView = document.getElementById("results-main-view");
+            const otherView = document.getElementById("results-other-view");
+            const btnMain = document.getElementById("btn-toggle-main");
+            const btnOther = document.getElementById("btn-toggle-other");
+
+            if (view === 'main') {
+                mainView.style.display = "flex";
+                otherView.style.display = "none";
+                btnMain.classList.add("active");
+                btnOther.classList.remove("active");
+            } else {
+                mainView.style.display = "none";
+                otherView.style.display = "block";
+                btnMain.classList.remove("active");
+                btnOther.classList.add("active");
+            }
+        }
+
+        function handleUrlInput(event) {
+            const val = event.target.value;
+            if (val.trim() !== "") {
+                // Clear any physically selected files
+                selectedFileBase64 = null;
+                document.getElementById("file-name-display").style.display = "none";
+                document.getElementById("ocr_image_file").value = "";
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Clear receipt URL input if file is uploaded
+            document.getElementById("ocr_image_url").value = "";
+
+            document.getElementById("file-name-display").innerText = file.name;
+            document.getElementById("file-name-display").style.display = "block";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const b64 = e.target.result.split(',')[1];
+                selectedFileBase64 = b64;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+
+            document.getElementById(tabId).classList.add("active");
+            event.target.classList.add("active");
+        }
+
+        function animatePipeline(step) {
+            const steps = ["step-chat", "step-call", "step-ocr", "step-fusion", "step-state", "step-nba", "step-summary"];
+            steps.forEach((s, idx) => {
+                const el = document.getElementById(s);
+                el.classList.remove("active", "completed");
+                if (idx < step) {
+                    el.classList.add("completed");
+                } else if (idx === step) {
+                    el.classList.add("active");
+                }
+            });
+        }
+
+        async function submitAnalysis(event) {
+            event.preventDefault();
+
+            const btnText = document.getElementById("btn-text");
+            const btnSubmit = document.getElementById("btn-submit");
+            
+            btnText.innerHTML = `<span class="spinner"></span>Processing...`;
+            btnSubmit.disabled = true;
+
+            document.getElementById("empty-state").style.display = "none";
+            document.getElementById("results-container").style.display = "none";
+            document.getElementById("token-warning-banner").style.display = "none";
+
+            // Visual Concurrency Loading
+            animatePipeline(0); // Chat active
+            document.getElementById("step-call").classList.add("active"); // Call active concurrently
+            document.getElementById("step-ocr").classList.add("active"); // OCR active concurrently
+
+            const loan_id = document.getElementById("loan_id").value;
+            const dpd = parseInt(document.getElementById("dpd").value);
+            const outstanding_amount = parseFloat(document.getElementById("outstanding_amount").value);
+            const bucket = document.getElementById("bucket").value;
+
+            const wa_text = document.getElementById("wa_text").value;
+
+            const call_text = document.getElementById("call_text").value;
+
+            const ocr_image_url = document.getElementById("ocr_image_url").value || null;
+            const model_provider = "openai";
+
+            const requestBody = {
+                loan_context: { loan_id, outstanding_amount, dpd, bucket },
+                whatsapp_data: { wa_text, wa_amount: null, wa_due: outstanding_amount, wa_claimed_date: null, wa_signals: [] },
+                call_data: { call_text, call_date: "2026-06-13", call_duration: 30, call_agent: "AGT01", call_disposition: null, call_sentiment: null, call_signals: [] },
+                ocr_image_b64: selectedFileBase64,
+                ocr_image_url: ocr_image_url,
+                model_provider: model_provider
+            };
+
+            // Simulate orchestration latency visually
+            await new Promise(r => setTimeout(r, 600));
+            animatePipeline(3); // Phase 2: Fusion active
+
+            await new Promise(r => setTimeout(r, 450));
+            animatePipeline(4); // Lead state active
+
+            await new Promise(r => setTimeout(r, 450));
+            animatePipeline(5); // NBA active
+
+            await new Promise(r => setTimeout(r, 400));
+            animatePipeline(6); // Summary active
+
+            try {
+                const response = await fetch("/api/v1/nba/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || "Server failed");
+                }
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (err) {
+                alert("Pipeline execution failed: " + err.message);
+                document.getElementById("empty-state").style.display = "block";
+            } finally {
+                btnText.innerText = "Run Actions Intelligence";
+                btnSubmit.disabled = false;
+                // Mark all pipeline indicators completed
+                document.querySelectorAll(".pipeline-step").forEach(el => el.classList.add("completed"));
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById("results-container").style.display = "flex";
+            switchResultView('main');
+
+            // Core Action Card
+            document.getElementById("res-nba-action").innerText = data.nba.action;
+            document.getElementById("res-nba-priority").innerText = data.nba.priority;
+            document.getElementById("res-nba-confidence").innerText = Math.round(data.nba.confidence * 100) + "%";
+            document.getElementById("res-lead-state").innerText = data.lead_state.state;
+            
+            // Set action badge style
+            const badge = document.getElementById("res-nba-badge");
+            badge.innerText = data.nba.action;
+            badge.className = "badge"; // reset
+            if (data.nba.action === "WAIT") badge.classList.add("badge-wait");
+            else if (data.nba.action === "AGENT_CALL") badge.classList.add("badge-call");
+            else if (data.nba.action === "SEND_WHATSAPP" || data.nba.action === "SEND_PAYMENT_LINK") badge.classList.add("badge-whatsapp");
+            else if (data.nba.action === "FIELD_VISIT") badge.classList.add("badge-visit");
+            else badge.classList.add("badge-dispute");
+
+            // Rationale Bullet List
+            const rationaleUl = document.getElementById("res-nba-reasoning");
+            rationaleUl.innerHTML = "";
+            data.nba.reasoning.forEach(r => {
+                const li = document.createElement("li");
+                li.innerText = r;
+                rationaleUl.appendChild(li);
+            });
+
+            // Summary Brief
+            document.getElementById("res-summary-brief").innerText = data.summary.summary_text;
+
+            // Granular Tabs - Fusion
+            document.getElementById("f-timeline").innerText = data.fusion.timeline_summary;
+            document.getElementById("f-profile").innerText = data.fusion.behavior_profile;
+            document.getElementById("f-risk").innerText = data.fusion.risk_level;
+            document.getElementById("f-verify").innerText = data.fusion.verification_status;
+            
+            const contradictionsDiv = document.getElementById("f-contradictions");
+            if (data.fusion.contradictions && data.fusion.contradictions.length > 0) {
+                contradictionsDiv.innerHTML = data.fusion.contradictions.map(c => `• ${c}`).join("<br>");
+            } else {
+                contradictionsDiv.innerText = "None";
+            }
+
+            const findingsDiv = document.getElementById("f-findings");
+            if (data.fusion.key_findings && data.fusion.key_findings.length > 0) {
+                findingsDiv.innerHTML = data.fusion.key_findings.map(f => `• ${f}`).join("<br>");
+            } else {
+                findingsDiv.innerText = "None";
+            }
+
+            // Granular Tabs - WhatsApp
+            document.getElementById("c-claimed").innerText = data.chat_analysis.claimed_amount || "None";
+            document.getElementById("c-claimed-date").innerText = data.chat_analysis.claimed_payment_date || "None";
+            document.getElementById("c-ptp").innerText = data.chat_analysis.promise_to_pay_date || "None";
+            document.getElementById("c-channel").innerText = data.chat_analysis.payment_channel || "None";
+            document.getElementById("c-tone").innerText = data.chat_analysis.tone || "None";
+            document.getElementById("c-ack").innerText = data.chat_analysis.debt_acknowledged ? "YES" : "NO";
+            document.getElementById("c-cred").innerText = data.chat_analysis.credibility_score;
+            document.getElementById("c-note").innerText = data.chat_analysis.analyst_note || "None";
+
+            // Granular Tabs - Call
+            document.getElementById("v-date").innerText = data.call_analysis.call_date || "None";
+            document.getElementById("v-dispo").innerText = data.call_analysis.disposition || "None";
+            document.getElementById("v-sentiment").innerText = data.call_analysis.sentiment || "None";
+            document.getElementById("v-arc").innerText = data.call_analysis.sentiment_arc || "None";
+            document.getElementById("v-amount").innerText = data.call_analysis.verbal_ptp_amount || "None";
+            document.getElementById("v-ptp").innerText = data.call_analysis.verbal_ptp_date || "None";
+            document.getElementById("v-specificity").innerText = data.call_analysis.commitment_specificity || "None";
+            document.getElementById("v-contradict").innerText = data.call_analysis.contradiction_with_chat ? "YES" : "NO";
+            document.getElementById("v-escalate").innerText = data.call_analysis.escalation_flag ? "YES" : "NO";
+            document.getElementById("v-note").innerText = data.call_analysis.analyst_note || "None";
+
+            // Granular Tabs - OCR
+            document.getElementById("o-status").innerText = data.ocr_analysis.verification_status;
+            document.getElementById("o-amount").innerText = data.ocr_analysis.amount || "None";
+            document.getElementById("o-date").innerText = data.ocr_analysis.transaction_date || "None";
+            document.getElementById("o-ref").innerText = data.ocr_analysis.reference_number || "None";
+            document.getElementById("o-bank").innerText = data.ocr_analysis.bank || "None";
+            document.getElementById("o-sender").innerText = data.ocr_analysis.sender || "None";
+            document.getElementById("o-receiver").innerText = data.ocr_analysis.receiver || "None";
+            document.getElementById("o-confidence").innerText = Math.round(data.ocr_analysis.confidence * 100) + "%";
+            
+            const ocrTamper = document.getElementById("o-tamper");
+            if (data.ocr_analysis.tampering_signals && data.ocr_analysis.tampering_signals.length > 0) {
+                ocrTamper.innerHTML = data.ocr_analysis.tampering_signals.map(s => `• ${s}`).join("<br>");
+            } else {
+                ocrTamper.innerText = "None";
+            }
+
+            // Raw JSON
+            document.getElementById("res-json-viewer").innerText = JSON.stringify(data, null, 2);
+
+            // Telemetry Observability Metrics
+            document.getElementById("m-latency").innerText = data.metrics.total_latency_ms + " ms";
+            document.getElementById("m-tokens").innerText = data.metrics.total_tokens;
+            
+            // Warnings Banner
+            const warnBanner = document.getElementById("token-warning-banner");
+            if (data.metrics.warning) {
+                warnBanner.innerText = data.metrics.warning;
+                warnBanner.style.display = "block";
+            } else {
+                warnBanner.style.display = "none";
+            }
+
+            // Count total retries across all steps
+            let totalRetries = 0;
+            const traceAccordion = document.getElementById("trace-accordion-container");
+            traceAccordion.innerHTML = "";
+
+            Object.entries(data.metrics.telemetry).forEach(([agentName, telemetry]) => {
+                totalRetries += telemetry.retry_count;
+                
+                // Build accordion card
+                const traceCard = document.createElement("div");
+                traceCard.className = "trace-card";
+                
+                const traceHeader = document.createElement("div");
+                traceHeader.className = "trace-header";
+                traceHeader.innerHTML = `
+                    <span>${agentName} (${telemetry.latency_ms} ms)</span>
+                    <span style="font-size:0.75rem; color:${telemetry.errors.length > 0 ? 'var(--accent-rose)' : 'var(--text-secondary)'}">
+                        ${telemetry.errors.length > 0 ? '⚠️ Failures logged' : '✓ Completed'}
+                    </span>
+                `;
+                
+                const traceBody = document.createElement("div");
+                traceBody.className = "trace-body";
+                
+                // Truncated prompt & response views
+                traceBody.innerHTML = `
+                    <div class="trace-sub-header">Telemetry Metadata</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.5rem;">
+                        Latency: ${telemetry.latency_ms} ms | Tokens: ${telemetry.total_tokens} (Prompt: ${telemetry.prompt_tokens}, Completion: ${telemetry.completion_tokens}) | Retries: ${telemetry.retry_count}
+                    </div>
+                    ${telemetry.errors.length > 0 ? `
+                        <div class="trace-sub-header" style="color:var(--accent-rose)">Exceptions / Validation Errors</div>
+                        <pre class="trace-pre" style="color:var(--accent-rose); border-color:var(--accent-rose)">${telemetry.errors.join('\n')}</pre>
+                    ` : ''}
+                    <div class="trace-sub-header">Raw Output Generated</div>
+                    <pre class="trace-pre">${telemetry.raw_response || '(Empty response)'}</pre>
+                `;
+                
+                traceHeader.addEventListener("click", () => {
+                    traceBody.classList.toggle("active");
+                });
+                
+                traceCard.appendChild(traceHeader);
+                traceCard.appendChild(traceBody);
+                traceAccordion.appendChild(traceCard);
+            });
+
+            document.getElementById("m-retries").innerText = totalRetries;
+        }
+    </script>
+</body>
+</html>

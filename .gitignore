@@ -1,0 +1,49 @@
+# ─── Python ───────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ─── Virtual Environments ─────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ─── Environment & Secrets ────────────────────
+# NEVER commit .env — it contains API keys
+.env
+.env.local
+.env.production
+.env.staging
+
+# ─── Testing ──────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+*.xml
+
+# ─── IDEs ─────────────────────────────────────
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+.DS_Store
+
+# ─── Scratch / temporary files ────────────────
+test_gemma*.py
+test_gemma_json.py
+test_gemma_vision.py
+
+# ─── Logs ─────────────────────────────────────
+*.log
+
+# ─── Jupyter ──────────────────────────────────
+.ipynb_checkpoints
+*.ipynb
