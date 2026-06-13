@@ -761,6 +761,22 @@
             <!-- Token limit exceeded warning banner -->
             <div class="token-warning" id="token-warning-banner">Warning</div>
 
+            <!-- Pipeline error banner -->
+            <div id="pipeline-error-banner" style="
+                display:none;
+                background: rgba(244, 63, 94, 0.12);
+                border: 1px solid var(--accent-rose);
+                color: var(--accent-rose);
+                border-radius: 0.75rem;
+                padding: 1rem 1.25rem;
+                font-size: 0.9rem;
+                font-weight: 500;
+                line-height: 1.5;
+            ">
+                <strong style="display:block; margin-bottom:0.25rem;">⚠ Pipeline Error</strong>
+                <span id="pipeline-error-text"></span>
+            </div>
+
             <!-- Output Dashboard -->
             <div class="glass-card" style="flex: 1; min-height: 500px;" id="output-card">
                 
@@ -949,6 +965,18 @@
     <script>
         let selectedFileBase64 = null;
 
+        function showError(msg) {
+            const banner = document.getElementById("pipeline-error-banner");
+            document.getElementById("pipeline-error-text").innerText = msg;
+            banner.style.display = "block";
+            document.getElementById("results-container").style.display = "none";
+        }
+
+        function clearError() {
+            document.getElementById("pipeline-error-banner").style.display = "none";
+            document.getElementById("pipeline-error-text").innerText = "";
+        }
+
         function loadPresetCase() {
             // Reset/clear form fields to allow user to add custom lead details manually
             document.getElementById("loan_id").value = "";
@@ -1043,6 +1071,7 @@
             document.getElementById("empty-state").style.display = "none";
             document.getElementById("results-container").style.display = "none";
             document.getElementById("token-warning-banner").style.display = "none";
+            clearError();
 
             // Visual Concurrency Loading
             animatePipeline(0); // Chat active
@@ -1098,7 +1127,7 @@
                 const data = await response.json();
                 displayResults(data);
             } catch (err) {
-                alert("Pipeline execution failed: " + err.message);
+                showError("Pipeline failed: " + err.message);
                 document.getElementById("empty-state").style.display = "block";
             } finally {
                 btnText.innerText = "Run Actions Intelligence";
