@@ -20,7 +20,7 @@ class OpenAIFastLLM(BaseLLM):
         kwargs = {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": temperature
+            "temperature": temperature,
         }
         # Only set json response format for non-llama models to avoid schema support errors
         if response_format == "json" and "llama" not in self.model.lower():

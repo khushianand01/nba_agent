@@ -613,6 +613,82 @@
             fill: var(--text-muted);
             margin-bottom: 1rem;
         }
+        /* Agent Output Cards */
+        .agent-cards-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 900px) {
+            .agent-cards-row { grid-template-columns: 1fr; }
+        }
+
+        .agent-card {
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid var(--border-heavy);
+        }
+
+        .agent-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.65rem 0.9rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .agent-card-header .chevron {
+            font-size: 0.7rem;
+            transition: transform 0.2s ease;
+        }
+
+        .agent-card-header.open .chevron {
+            transform: rotate(180deg);
+        }
+
+        .agent-card-body {
+            display: none;
+            background: var(--bg-input);
+            padding: 0.75rem;
+            border-top: 1px solid var(--border-heavy);
+        }
+
+        .agent-card-body.open { display: block; }
+
+        .agent-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.8rem;
+            gap: 0.5rem;
+        }
+
+        .agent-row:last-child { border-bottom: none; }
+
+        .agent-row-label {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .agent-row-val {
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .agent-row-val.highlight-ok  { color: var(--accent-emerald); }
+        .agent-row-val.highlight-warn { color: var(--accent-amber); }
+        .agent-row-val.highlight-bad  { color: var(--accent-rose); }
+
     </style>
 </head>
 <body>
@@ -668,6 +744,15 @@
                                     <option value="B2">B2 (31-60 DPD)</option>
                                     <option value="B3">B3 (61-90 DPD)</option>
                                     <option value="B4">B4 (90+ DPD)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="width: 100%;">
+                                <label for="model_provider">Model Provider</label>
+                                <select id="model_provider">
+                                    <option value="openai">NVIDIA NIM (Production)</option>
+                                    <option value="mock">Mock Provider (Offline)</option>
                                 </select>
                             </div>
                         </div>
@@ -740,21 +825,9 @@
                     <div class="step-circle">3</div>
                     OCR Receipt
                 </div>
-                <div class="pipeline-step" id="step-fusion">
-                    <div class="step-circle">4</div>
-                    Fusion Layer
-                </div>
-                <div class="pipeline-step" id="step-state">
-                    <div class="step-circle">5</div>
-                    Lead State
-                </div>
                 <div class="pipeline-step" id="step-nba">
-                    <div class="step-circle">6</div>
-                    Next Action
-                </div>
-                <div class="pipeline-step" id="step-summary">
-                    <div class="step-circle">7</div>
-                    Operations Brief
+                    <div class="step-circle">4</div>
+                    Decision Engine
                 </div>
             </div>
 
@@ -822,7 +895,71 @@
                                 Brief details...
                             </div>
                         </div>
-                    </div>
+
+                        <!-- Agent Extraction Output Cards -->
+                        <div style="display:flex; flex-direction:column; gap:0.6rem;" id="agent-cards-section">
+                            <h4 style="font-size:0.85rem; font-weight:700; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.05em;">Agent Extraction Outputs</h4>
+                            <div class="agent-cards-row">
+                                <div class="agent-card">
+                                    <div class="agent-card-header open" style="background:rgba(16,185,129,0.12);color:var(--accent-emerald);" onclick="toggleAgentCard(this)">
+                                        <span>&#x1F4F1; WhatsApp</span><span class="chevron">&#x25B2;</span>
+                                    </div>
+                                    <div class="agent-card-body open">
+                                        <div class="agent-row"><span class="agent-row-label">Claimed Amount</span><span class="agent-row-val" id="ag-wa-amount">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Payment Date</span><span class="agent-row-val" id="ag-wa-date">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Channel</span><span class="agent-row-val" id="ag-wa-channel">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Tone</span><span class="agent-row-val" id="ag-wa-tone">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Debt Acknowledged</span><span class="agent-row-val" id="ag-wa-ack">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Credibility Score</span><span class="agent-row-val" id="ag-wa-cred">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">PTP Date</span><span class="agent-row-val" id="ag-wa-ptp">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Reference #</span><span class="agent-row-val" id="ag-wa-ref">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;"><span class="agent-row-label">Analyst Note</span><span style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;" id="ag-wa-note">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;"><span class="agent-row-label">Behavior Signals</span><span style="font-size:0.78rem;color:var(--accent-amber);line-height:1.5;" id="ag-wa-signals">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;border-bottom:none;"><span class="agent-row-label">Key Statements</span><span style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;" id="ag-wa-statements">-</span></div>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <div class="agent-card-header open" style="background:rgba(168,85,247,0.12);color:var(--accent-purple);" onclick="toggleAgentCard(this)">
+                                        <span>&#x1F4DE; Call Analyzer</span><span class="chevron">&#x25B2;</span>
+                                    </div>
+                                    <div class="agent-card-body open">
+                                        <div class="agent-row"><span class="agent-row-label">Call Date</span><span class="agent-row-val" id="ag-call-date">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Disposition</span><span class="agent-row-val" id="ag-call-dispo">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Sentiment</span><span class="agent-row-val" id="ag-call-sentiment">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Sentiment Arc</span><span class="agent-row-val" id="ag-call-arc">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Verbal PTP Amount</span><span class="agent-row-val" id="ag-call-ptp-amount">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Verbal PTP Date</span><span class="agent-row-val" id="ag-call-ptp-date">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Commitment</span><span class="agent-row-val" id="ag-call-commit">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Contradicts Chat</span><span class="agent-row-val" id="ag-call-contra">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Escalation</span><span class="agent-row-val" id="ag-call-escalate">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Claimed Amount</span><span class="agent-row-val" id="ag-call-claimed">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Claimed Date</span><span class="agent-row-val" id="ag-call-claimed-date">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Reference #</span><span class="agent-row-val" id="ag-call-ref">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Payment Channel</span><span class="agent-row-val" id="ag-call-channel">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;"><span class="agent-row-label">Analyst Note</span><span style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;" id="ag-call-note">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;border-bottom:none;"><span class="agent-row-label">Observations</span><span style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;" id="ag-call-obs">-</span></div>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <div class="agent-card-header open" style="background:rgba(245,158,11,0.12);color:var(--accent-amber);" onclick="toggleAgentCard(this)">
+                                        <span>&#x1F9FE; OCR Receipt</span><span class="chevron">&#x25B2;</span>
+                                    </div>
+                                    <div class="agent-card-body open">
+                                        <div class="agent-row"><span class="agent-row-label">Status</span><span class="agent-row-val" id="ag-ocr-status">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Extracted Amount</span><span class="agent-row-val" id="ag-ocr-amount">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Txn Date</span><span class="agent-row-val" id="ag-ocr-date">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Reference #</span><span class="agent-row-val" id="ag-ocr-ref">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Bank</span><span class="agent-row-val" id="ag-ocr-bank">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Sender</span><span class="agent-row-val" id="ag-ocr-sender">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">Receiver</span><span class="agent-row-val" id="ag-ocr-receiver">-</span></div>
+                                        <div class="agent-row"><span class="agent-row-label">OCR Confidence</span><span class="agent-row-val" id="ag-ocr-conf">-</span></div>
+                                        <div class="agent-row" style="flex-direction:column;align-items:flex-start;gap:0.2rem;border-bottom:none;"><span class="agent-row-label">Tampering Signals</span><span style="font-size:0.78rem;color:var(--accent-rose);line-height:1.5;" id="ag-ocr-tamper">None</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        </div>
 
                     <!-- Granular Agent Tabs -->
                     <div id="results-other-view" style="display:none; width:100%;">
@@ -947,6 +1084,18 @@
     </main>
 
     <script>
+        function toggleAgentCard(header) {
+            header.classList.toggle("open");
+            const body = header.nextElementSibling;
+            body.classList.toggle("open");
+            const chevron = header.querySelector('.chevron');
+            if (body.classList.contains("open")) {
+                chevron.innerHTML = "&#x25B2;";
+            } else {
+                chevron.innerHTML = "&#x25BC;";
+            }
+        }
+
         let selectedFileBase64 = null;
 
         function loadPresetCase() {
@@ -961,6 +1110,7 @@
             selectedFileBase64 = null;
             document.getElementById("file-name-display").style.display = "none";
             document.getElementById("ocr_image_file").value = "";
+            document.getElementById("model_provider").value = "openai";
         }
 
         function switchResultView(view) {
@@ -1019,7 +1169,7 @@
         }
 
         function animatePipeline(step) {
-            const steps = ["step-chat", "step-call", "step-ocr", "step-fusion", "step-state", "step-nba", "step-summary"];
+            const steps = ["step-chat", "step-call", "step-ocr", "step-nba"];
             steps.forEach((s, idx) => {
                 const el = document.getElementById(s);
                 el.classList.remove("active", "completed");
@@ -1045,21 +1195,18 @@
             document.getElementById("token-warning-banner").style.display = "none";
 
             // Visual Concurrency Loading
-            animatePipeline(0); // Chat active
-            document.getElementById("step-call").classList.add("active"); // Call active concurrently
-            document.getElementById("step-ocr").classList.add("active"); // OCR active concurrently
+            animatePipeline(0); // Chat/Call/OCR active
+            document.getElementById("step-call").classList.add("active");
+            document.getElementById("step-ocr").classList.add("active");
 
             const loan_id = document.getElementById("loan_id").value;
             const dpd = parseInt(document.getElementById("dpd").value);
             const outstanding_amount = parseFloat(document.getElementById("outstanding_amount").value);
             const bucket = document.getElementById("bucket").value;
-
             const wa_text = document.getElementById("wa_text").value;
-
             const call_text = document.getElementById("call_text").value;
-
             const ocr_image_url = document.getElementById("ocr_image_url").value || null;
-            const model_provider = "openai";
+            const model_provider = document.getElementById("model_provider").value;
 
             const requestBody = {
                 loan_context: { loan_id, outstanding_amount, dpd, bucket },
@@ -1070,18 +1217,8 @@
                 model_provider: model_provider
             };
 
-            // Simulate orchestration latency visually
-            await new Promise(r => setTimeout(r, 600));
-            animatePipeline(3); // Phase 2: Fusion active
-
-            await new Promise(r => setTimeout(r, 450));
-            animatePipeline(4); // Lead state active
-
-            await new Promise(r => setTimeout(r, 450));
-            animatePipeline(5); // NBA active
-
-            await new Promise(r => setTimeout(r, 400));
-            animatePipeline(6); // Summary active
+            await new Promise(r => setTimeout(r, 800));
+            animatePipeline(3); // Decision Engine active
 
             try {
                 const response = await fetch("/api/v1/nba/analyze", {
@@ -1112,89 +1249,164 @@
             document.getElementById("results-container").style.display = "flex";
             switchResultView('main');
 
+            const nba = data.nba_full || {};
+
             // Core Action Card
-            document.getElementById("res-nba-action").innerText = data.nba.action;
-            document.getElementById("res-nba-priority").innerText = data.nba.priority;
-            document.getElementById("res-nba-confidence").innerText = Math.round(data.nba.confidence * 100) + "%";
-            document.getElementById("res-lead-state").innerText = data.lead_state.state;
-            
-            // Set action badge style
+            document.getElementById("res-nba-action").innerText = nba.action || "-";
+            document.getElementById("res-nba-priority").innerText = nba.priority || "-";
+            document.getElementById("res-nba-confidence").innerText = nba.lead_confidence != null ? Math.round(nba.lead_confidence * 100) + "%" : "-";
+            document.getElementById("res-lead-state").innerText = nba.lead_state || "-";
+
+            // Badge
             const badge = document.getElementById("res-nba-badge");
-            badge.innerText = data.nba.action;
-            badge.className = "badge"; // reset
-            if (data.nba.action === "WAIT") badge.classList.add("badge-wait");
-            else if (data.nba.action === "AGENT_CALL") badge.classList.add("badge-call");
-            else if (data.nba.action === "SEND_WHATSAPP" || data.nba.action === "SEND_PAYMENT_LINK") badge.classList.add("badge-whatsapp");
-            else if (data.nba.action === "FIELD_VISIT") badge.classList.add("badge-visit");
+            badge.innerText = nba.action || "-";
+            badge.className = "badge";
+            if (nba.action === "WAIT") badge.classList.add("badge-wait");
+            else if (nba.action === "AGENT_CALL") badge.classList.add("badge-call");
+            else if (nba.action === "SEND_WHATSAPP" || nba.action === "SEND_PAYMENT_LINK") badge.classList.add("badge-whatsapp");
+            else if (nba.action === "FIELD_VISIT") badge.classList.add("badge-visit");
             else badge.classList.add("badge-dispute");
 
-            // Rationale Bullet List
+            // Summary sentence (replaces rationale list)
             const rationaleUl = document.getElementById("res-nba-reasoning");
             rationaleUl.innerHTML = "";
-            data.nba.reasoning.forEach(r => {
+            let bulletCount = 0;
+            if (nba.key_findings && nba.key_findings.length > 0) {
+                nba.key_findings.forEach(finding => {
+                    const li = document.createElement("li");
+                    li.style.lineHeight = "1.7";
+                    li.innerText = finding;
+                    rationaleUl.appendChild(li);
+                    bulletCount++;
+                });
+            }
+            if (nba.contradictions && nba.contradictions.length > 0) {
+                nba.contradictions.forEach(contradiction => {
+                    const li = document.createElement("li");
+                    li.style.lineHeight = "1.7";
+                    li.style.color = "var(--accent-rose)";
+                    li.innerText = `Contradiction: ${contradiction}`;
+                    rationaleUl.appendChild(li);
+                    bulletCount++;
+                });
+            }
+            if (bulletCount === 0) {
                 const li = document.createElement("li");
-                li.innerText = r;
+                li.style.listStyle = "none";
+                li.style.lineHeight = "1.7";
+                li.innerText = "No key findings or contradictions identified.";
                 rationaleUl.appendChild(li);
-            });
+            }
 
             // Summary Brief
-            document.getElementById("res-summary-brief").innerText = data.summary.summary_text;
+            document.getElementById("res-summary-brief").innerHTML = nba.summary || "-";
 
-            // Granular Tabs - Fusion
-            document.getElementById("f-timeline").innerText = data.fusion.timeline_summary;
-            document.getElementById("f-profile").innerText = data.fusion.behavior_profile;
-            document.getElementById("f-risk").innerText = data.fusion.risk_level;
-            document.getElementById("f-verify").innerText = data.fusion.verification_status;
-            
+            // Fusion tab → reads from nba_full
+            document.getElementById("f-timeline").innerText = nba.verification_status || "-";
+            document.getElementById("f-profile").innerText = nba.behavior_profile || "-";
+            document.getElementById("f-risk").innerText = nba.risk_level || "-";
+            document.getElementById("f-verify").innerText = nba.verification_status || "-";
+
             const contradictionsDiv = document.getElementById("f-contradictions");
-            if (data.fusion.contradictions && data.fusion.contradictions.length > 0) {
-                contradictionsDiv.innerHTML = data.fusion.contradictions.map(c => `• ${c}`).join("<br>");
+            if (nba.contradictions && nba.contradictions.length > 0) {
+                contradictionsDiv.innerHTML = nba.contradictions.map(c => `• ${c}`).join("<br>");
             } else {
                 contradictionsDiv.innerText = "None";
             }
 
             const findingsDiv = document.getElementById("f-findings");
-            if (data.fusion.key_findings && data.fusion.key_findings.length > 0) {
-                findingsDiv.innerHTML = data.fusion.key_findings.map(f => `• ${f}`).join("<br>");
+            if (nba.key_findings && nba.key_findings.length > 0) {
+                findingsDiv.innerHTML = nba.key_findings.map(f => `• ${f}`).join("<br>");
             } else {
                 findingsDiv.innerText = "None";
             }
 
-            // Granular Tabs - WhatsApp
-            document.getElementById("c-claimed").innerText = data.chat_analysis.claimed_amount || "None";
-            document.getElementById("c-claimed-date").innerText = data.chat_analysis.claimed_payment_date || "None";
-            document.getElementById("c-ptp").innerText = data.chat_analysis.promise_to_pay_date || "None";
-            document.getElementById("c-channel").innerText = data.chat_analysis.payment_channel || "None";
-            document.getElementById("c-tone").innerText = data.chat_analysis.tone || "None";
-            document.getElementById("c-ack").innerText = data.chat_analysis.debt_acknowledged ? "YES" : "NO";
-            document.getElementById("c-cred").innerText = data.chat_analysis.credibility_score;
-            document.getElementById("c-note").innerText = data.chat_analysis.analyst_note || "None";
+            // Chat tab
+            const chat = data.chat_analysis || {};
+            // Populate WhatsApp Card
+            if (document.getElementById("ag-wa-amount")) {
+                document.getElementById("ag-wa-amount").innerText = chat.claimed_amount || "-";
+                document.getElementById("ag-wa-date").innerText = chat.claimed_payment_date || "-";
+                document.getElementById("ag-wa-channel").innerText = chat.payment_channel || "-";
+                document.getElementById("ag-wa-tone").innerText = chat.tone || "-";
+                document.getElementById("ag-wa-ack").innerText = chat.debt_acknowledged ? "YES" : "NO";
+                document.getElementById("ag-wa-cred").innerText = chat.credibility_score != null ? Math.round(chat.credibility_score * 100) + "%" : "-";
+                document.getElementById("ag-wa-ptp").innerText = chat.promise_to_pay_date || "-";
+                document.getElementById("ag-wa-ref").innerText = chat.reference_number || "-";
+                document.getElementById("ag-wa-note").innerText = chat.analyst_note || "-";
+                document.getElementById("ag-wa-signals").innerText = (chat.behavior_signals && chat.behavior_signals.length > 0) ? chat.behavior_signals.join(", ") : "None";
+                document.getElementById("ag-wa-statements").innerText = (chat.key_statements && chat.key_statements.length > 0) ? chat.key_statements.map(s => `"${s}"`).join("\n") : "None";
+            }
 
-            // Granular Tabs - Call
-            document.getElementById("v-date").innerText = data.call_analysis.call_date || "None";
-            document.getElementById("v-dispo").innerText = data.call_analysis.disposition || "None";
-            document.getElementById("v-sentiment").innerText = data.call_analysis.sentiment || "None";
-            document.getElementById("v-arc").innerText = data.call_analysis.sentiment_arc || "None";
-            document.getElementById("v-amount").innerText = data.call_analysis.verbal_ptp_amount || "None";
-            document.getElementById("v-ptp").innerText = data.call_analysis.verbal_ptp_date || "None";
-            document.getElementById("v-specificity").innerText = data.call_analysis.commitment_specificity || "None";
-            document.getElementById("v-contradict").innerText = data.call_analysis.contradiction_with_chat ? "YES" : "NO";
-            document.getElementById("v-escalate").innerText = data.call_analysis.escalation_flag ? "YES" : "NO";
-            document.getElementById("v-note").innerText = data.call_analysis.analyst_note || "None";
+            document.getElementById("c-claimed").innerText = chat.claimed_amount || "None";
+            document.getElementById("c-claimed-date").innerText = chat.claimed_payment_date || "None";
+            document.getElementById("c-ptp").innerText = chat.promise_to_pay_date || "None";
+            document.getElementById("c-channel").innerText = chat.payment_channel || "None";
+            document.getElementById("c-tone").innerText = chat.tone || "None";
+            document.getElementById("c-ack").innerText = chat.debt_acknowledged ? "YES" : "NO";
+            document.getElementById("c-cred").innerText = chat.credibility_score ?? "-";
+            document.getElementById("c-note").innerText = chat.analyst_note || "None";
 
-            // Granular Tabs - OCR
-            document.getElementById("o-status").innerText = data.ocr_analysis.verification_status;
-            document.getElementById("o-amount").innerText = data.ocr_analysis.amount || "None";
-            document.getElementById("o-date").innerText = data.ocr_analysis.transaction_date || "None";
-            document.getElementById("o-ref").innerText = data.ocr_analysis.reference_number || "None";
-            document.getElementById("o-bank").innerText = data.ocr_analysis.bank || "None";
-            document.getElementById("o-sender").innerText = data.ocr_analysis.sender || "None";
-            document.getElementById("o-receiver").innerText = data.ocr_analysis.receiver || "None";
-            document.getElementById("o-confidence").innerText = Math.round(data.ocr_analysis.confidence * 100) + "%";
-            
+            // Call tab
+            const call = data.call_analysis || {};
+            // Populate Call Card
+            if (document.getElementById("ag-call-date")) {
+                document.getElementById("ag-call-date").innerText = call.call_date || "-";
+                document.getElementById("ag-call-dispo").innerText = call.disposition || "-";
+                document.getElementById("ag-call-sentiment").innerText = call.sentiment || "-";
+                document.getElementById("ag-call-arc").innerText = call.sentiment_arc || "-";
+                document.getElementById("ag-call-ptp-amount").innerText = call.verbal_ptp_amount || "-";
+                document.getElementById("ag-call-ptp-date").innerText = call.verbal_ptp_date || "-";
+                document.getElementById("ag-call-commit").innerText = call.commitment_specificity || "-";
+                document.getElementById("ag-call-contra").innerText = call.contradiction_with_chat ? "YES" : "NO";
+                document.getElementById("ag-call-escalate").innerText = call.escalation_flag ? "YES" : "NO";
+                document.getElementById("ag-call-claimed").innerText = call.claimed_amount || "-";
+                document.getElementById("ag-call-claimed-date").innerText = call.payment_date || "-";
+                document.getElementById("ag-call-ref").innerText = call.reference_number || "-";
+                document.getElementById("ag-call-channel").innerText = call.payment_channel || "-";
+                document.getElementById("ag-call-note").innerText = call.analyst_note || "-";
+                document.getElementById("ag-call-obs").innerText = (call.observations && call.observations.length > 0) ? call.observations.join(", ") : "None";
+
+            }
+
+            document.getElementById("v-date").innerText = call.call_date || "None";
+            document.getElementById("v-dispo").innerText = call.disposition || "None";
+            document.getElementById("v-sentiment").innerText = call.sentiment || "None";
+            document.getElementById("v-arc").innerText = call.sentiment_arc || "None";
+            document.getElementById("v-amount").innerText = call.verbal_ptp_amount || "None";
+            document.getElementById("v-ptp").innerText = call.verbal_ptp_date || "None";
+            document.getElementById("v-specificity").innerText = call.commitment_specificity || "None";
+            document.getElementById("v-contradict").innerText = call.contradiction_with_chat ? "YES" : "NO";
+            document.getElementById("v-escalate").innerText = call.escalation_flag ? "YES" : "NO";
+            document.getElementById("v-note").innerText = call.analyst_note || "None";
+
+            // OCR tab
+            const ocr = data.ocr_analysis || {};
+            // Populate OCR Card
+            if (document.getElementById("ag-ocr-status")) {
+                document.getElementById("ag-ocr-status").innerText = ocr.verification_status || "-";
+                document.getElementById("ag-ocr-amount").innerText = ocr.amount || "-";
+                document.getElementById("ag-ocr-date").innerText = ocr.transaction_date || "-";
+                document.getElementById("ag-ocr-ref").innerText = ocr.reference_number || "-";
+                document.getElementById("ag-ocr-bank").innerText = ocr.bank || "-";
+                document.getElementById("ag-ocr-sender").innerText = ocr.sender || "-";
+                document.getElementById("ag-ocr-receiver").innerText = ocr.receiver || "-";
+                document.getElementById("ag-ocr-conf").innerText = ocr.confidence != null ? Math.round(ocr.confidence * 100) + "%" : "-";
+                document.getElementById("ag-ocr-tamper").innerText = (ocr.tampering_signals && ocr.tampering_signals.length > 0) ? ocr.tampering_signals.join(", ") : "None";
+            }
+
+            document.getElementById("o-status").innerText = ocr.verification_status || "-";
+            document.getElementById("o-amount").innerText = ocr.amount || "None";
+            document.getElementById("o-date").innerText = ocr.transaction_date || "None";
+            document.getElementById("o-ref").innerText = ocr.reference_number || "None";
+            document.getElementById("o-bank").innerText = ocr.bank || "None";
+            document.getElementById("o-sender").innerText = ocr.sender || "None";
+            document.getElementById("o-receiver").innerText = ocr.receiver || "None";
+            document.getElementById("o-confidence").innerText = ocr.confidence != null ? Math.round(ocr.confidence * 100) + "%" : "-";
+
             const ocrTamper = document.getElementById("o-tamper");
-            if (data.ocr_analysis.tampering_signals && data.ocr_analysis.tampering_signals.length > 0) {
-                ocrTamper.innerHTML = data.ocr_analysis.tampering_signals.map(s => `• ${s}`).join("<br>");
+            if (ocr.tampering_signals && ocr.tampering_signals.length > 0) {
+                ocrTamper.innerHTML = ocr.tampering_signals.map(s => `• ${s}`).join("<br>");
             } else {
                 ocrTamper.innerText = "None";
             }

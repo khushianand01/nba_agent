@@ -12,7 +12,13 @@ class ChatAnalyzer(BaseAgent):
     def analyze(self, data: WhatsAppData) -> Tuple[ChatAnalyzerOutput, AgentTelemetry]:
         prompt = f"""You are a debt recovery chat analyst.
 
-Analyze the WhatsApp conversation and extract the relevant collections details (claimed payment amount, claimed date, PTP commitments, tone, channel, signals, etc.).
+Analyze the WhatsApp conversation and extract the relevant collections details.
+
+CRITICAL INSTRUCTIONS:
+- Fact-Extraction First: Extracting concrete payment details mentioned by the customer in the chat has the HIGHEST PRIORITY.
+- You MUST capture payment facts such as claimed amount, claimed payment date, reference number (e.g., UTR number, UPI transaction ID, bank reference number, transfer ID), and payment channel if mentioned.
+- Do NOT ignore any payment reference numbers or transaction IDs mentioned in the chat. They must be extracted exactly.
+- Classify behavior signals, tone, and credibility only after extracting all concrete facts.
 
 Think step by step internally but output JSON only.
 
@@ -41,7 +47,8 @@ Format your output exactly as a JSON object matching this schema:
   "behavior_signals": [],
   "credibility_score": 0.0,
   "analyst_note": "",
-  "key_statements": []
+  "key_statements": [],
+  "reference_number": ""
 }}
 """
         return self.execute_with_validation(

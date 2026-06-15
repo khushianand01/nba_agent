@@ -32,6 +32,8 @@ class ChatAnalyzerOutput(BaseModel):
     credibility_score: float = 0.0
     analyst_note: Optional[str] = ""
     key_statements: List[str] = Field(default_factory=list)
+    reference_number: Optional[str] = ""
+
 
 # Agent 2: Call Analyzer Schema
 class CallAnalyzerOutput(BaseModel):
@@ -46,6 +48,11 @@ class CallAnalyzerOutput(BaseModel):
     escalation_flag: bool = False
     observations: List[str] = Field(default_factory=list)
     analyst_note: Optional[str] = ""
+    claimed_amount: Optional[str] = ""
+    payment_date: Optional[str] = ""
+    reference_number: Optional[str] = ""
+    payment_channel: Optional[str] = ""
+
 
 # Agent 4: Fusion Agent Enums & Schema
 class RiskLevel(str, Enum):
@@ -111,9 +118,26 @@ class NBAAgentOutput(BaseModel):
     confidence: float = 0.0
     reasoning: List[str] = Field(default_factory=list)
 
-# Agent 7: Summary Agent Schema
+# Collapsed Agent: Fusion + Lead State + NBA + Summary in one call
+class NBAFullOutput(BaseModel):
+    # Fusion fields
+    behavior_profile: BehaviorProfile = BehaviorProfile.COOPERATIVE_DELAYED
+    verification_status: str = "NO_PROOF"
+    risk_level: RiskLevel = RiskLevel.MEDIUM
+    contradictions: List[str] = Field(default_factory=list)
+    key_findings: List[str] = Field(default_factory=list)
+    # Lead state fields
+    lead_state: LeadState = LeadState.NO_CONTACT
+    lead_confidence: float = 0.0
+    # NBA fields
+    action: NBAAction = NBAAction.WAIT
+    priority: NBAPriority = NBAPriority.MEDIUM
+    # One-sentence summary
+    summary: str = ""
+
+# Agent 7: Summary Agent Schema (kept for compatibility)
 class SummaryAgentOutput(BaseModel):
-    summary_text: str = Field("", description="Concise collections brief including timeline, behavior profile, payment verification, risk signals, recommended action, expected outcome.")
+    summary_text: str = Field("", description="One-sentence collections summary.")
 
 # E2E Pipeline Observability Metrics & Unified Response
 class AgentTelemetry(BaseModel):
@@ -137,8 +161,25 @@ class PipelineResponse(BaseModel):
     chat_analysis: Optional[ChatAnalyzerOutput] = None
     call_analysis: Optional[CallAnalyzerOutput] = None
     ocr_analysis: Optional[OCRAnalyzerOutput] = None
-    fusion: Optional[FusionAgentOutput] = None
-    lead_state: Optional[LeadStateAgentOutput] = None
-    nba: Optional[NBAAgentOutput] = None
-    summary: Optional[SummaryAgentOutput] = None
+    nba_full: Optional[NBAFullOutput] = None
     metrics: PipelineMetrics
+
+    @property
+    def fusion(self) -> Any:
+        return self.nba_full
+
+    @property
+    def lead_state(self) -> Any:
+        from collections import namedtuple
+        StateWrapper = namedtuple("StateWrapper", ["state"])
+        return StateWrapper(state=self.nba_full.lead_state if self.nba_full else None)
+
+    @property
+    def nba(self) -> Any:
+        return self.nba_full
+
+    @property
+    def summary(self) -> Any:
+        from collections import namedtuple
+        SummaryWrapper = namedtuple("SummaryWrapper", ["summary_text"])
+        return SummaryWrapper(summary_text=self.nba_full.summary if self.nba_full else "")

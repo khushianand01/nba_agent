@@ -3,7 +3,10 @@ from src.services.base import BaseLLM, BaseReasoningLLM, BaseVisionModel
 
 def get_fast_llm(provider: str = None) -> BaseLLM:
     prov = (provider or settings.MODEL_PROVIDER).lower()
-    if prov == "gemini":
+    if prov == "mock":
+        from src.services.mock_provider import MockFastLLM
+        return MockFastLLM()
+    elif prov == "gemini":
         from src.services.gemini_provider import GeminiFastLLM
         return GeminiFastLLM()
     else:
@@ -21,7 +24,10 @@ def get_reasoning_llm(provider: str = None) -> BaseReasoningLLM:
 
 def get_vision_model(provider: str = None) -> BaseVisionModel:
     prov = (provider or settings.MODEL_PROVIDER).lower()
-    if prov == "gemini":
+    if prov == "mock":
+        from src.services.mock_provider import MockVisionModel
+        return MockVisionModel()
+    elif prov == "gemini":
         from src.services.gemini_provider import GeminiVisionModel
         return GeminiVisionModel()
     else:

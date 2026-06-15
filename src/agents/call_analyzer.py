@@ -14,6 +14,12 @@ class CallAnalyzer(BaseAgent):
 
 Analyze the call transcript and extracted data points. Extract caller sentiment, disposition, and key commitments.
 
+CRITICAL INSTRUCTIONS:
+- Fact-Extraction First: Extracting concrete payment details mentioned by the customer in the call has the HIGHEST PRIORITY.
+- You MUST capture payment facts such as claimed amount, payment date, reference number (e.g., UPI transaction ID, bank reference number, transfer ID, receipt ref), and payment channel if mentioned.
+- Do NOT ignore any payment reference numbers or transaction IDs mentioned in the transcript. They must be extracted exactly.
+- Classify disposition and sentiment only after extracting all concrete facts.
+
 Think step by step internally but output JSON only.
 
 Input:
@@ -42,7 +48,11 @@ Format your output exactly as a JSON object matching this schema:
   "contradiction_with_chat": false,
   "escalation_flag": false,
   "observations": [],
-  "analyst_note": ""
+  "analyst_note": "",
+  "claimed_amount": "",
+  "payment_date": "",
+  "reference_number": "",
+  "payment_channel": ""
 }}
 """
         return self.execute_with_validation(

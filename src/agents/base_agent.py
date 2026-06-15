@@ -125,18 +125,38 @@ class BaseAgent:
 
     def coerce_types(self, parsed_json: dict, response_model: Type[BaseModel]) -> dict:
         """
-        Coerces numeric values (int, float) to strings for fields that expect a string,
-        preventing strict Pydantic v2 validation errors on LLM output type mismatches.
+        Coerces type mismatches from LLM output to match Pydantic schema:
+        - Numeric values to strings where string is expected
+        - List items that are dicts to strings (e.g. key_findings, contradictions)
         """
         if not isinstance(parsed_json, dict):
             return parsed_json
         for field_name, field_info in response_model.model_fields.items():
-            if field_name in parsed_json:
-                val = parsed_json[field_name]
-                if isinstance(val, (int, float)) and not isinstance(val, bool):
-                    annot_str = str(field_info.annotation).lower()
-                    if "str" in annot_str:
-                        parsed_json[field_name] = str(val)
+            if field_name not in parsed_json:
+                continue
+            val = parsed_json[field_name]
+            annot_str = str(field_info.annotation).lower()
+            # Scalar: coerce number → str
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                if "str" in annot_str:
+                    parsed_json[field_name] = str(val)
+            # List: flatten any dict items → str
+            elif isinstance(val, list) and "list[str]" in annot_str:
+                coerced = []
+                for item in val:
+                    if isinstance(item, dict):
+                        # Prefer common text keys, else join all values
+                        text = (
+                            item.get("finding")
+                            or item.get("text")
+                            or item.get("description")
+                            or item.get("note")
+                            or "; ".join(str(v) for v in item.values() if v)
+                        )
+                        coerced.append(str(text))
+                    else:
+                        coerced.append(str(item) if not isinstance(item, str) else item)
+                parsed_json[field_name] = coerced
         return parsed_json
 
     def get_fallback_schema(self, response_model: Type[T]) -> T:
